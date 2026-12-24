@@ -1,0 +1,144 @@
+# 📌 リリースワークフロー（タグpush起点: テスト→成果物→SHA256SUMS→Release作成）
+# 💡 手動実行では既存タグを指定し、実機未確認ならプレリリースとして出す
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "対象タグ（例: v0.2.0。署名付きタグを先にpushしておく）"
+        required: true
+        type: string
+      prerelease:
+        description: "プレリリースとして出す（実機未確認のとき）"
+        required: false
+        default: true
+        type: boolean
+
+# 🔐 既定は読み取りのみ。書き込みはReleaseジョブだけに絞る
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # 💡 タグとAndroidManifest.xmlのversionNameが一致するか確認する
+      - name: 版の一致確認
+        shell: bash
+        run: |
+          base="${TAG#v}"; base="${base%%-*}"
+          ver="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)"
+          if [ "$ver" != "$base" ]; then
+            echo "::error::タグ $TAG と versionName $ver が一致しません"
+            exit 1
+          fi
+      # 🔐 正式署名鍵シークレットがあれば復号する（無ければデバッグ署名でビルド）
+      - name: 署名鍵の用意
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
+
+      # 🏗️ Android SDKの道具をそろえてAPKをビルドする（テストと署名検証はbuild.sh内）
+      - name: APKのビルド
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASS }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASS: ${{ secrets.RELEASE_KEY_PASS }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          ./build.sh
+
+      # 📦 APKを成果物名の形式に揃える
+      - name: 成果物の梱包
+        shell: bash
+        run: |
+          base="${TAG#v}"; base="${base%%-*}"
+          mkdir -p release-assets
+          cp dist/kigaketto-hibi.apk "release-assets/kigaketto-hibi-${base}.apk"
+      # 📝 Release本文を作る（先頭に実機確認・本番反映を明記し、CHANGELOG該当節を転記）
+      - name: Release本文の生成
+        shell: bash
+        env:
+          EXTRA_NOTES: |
+            署名: 正式署名鍵が未設定の間はデバッグ署名です。署名が前版と異なる場合は上書き更新できないため、アンインストール後に導入してください。
+            検証: 添付のSHA256SUMSでファイルのハッシュを確認できます。
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          tag = os.environ["TAG"]
+          base = tag.lstrip("v").split("-")[0]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^## v?{re.escape(base)}(?:\s|（|$).*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if not m:
+              sys.exit(f"CHANGELOG.md に v{base} の節がありません")
+          lines = ["実機確認: 未実施", "本番反映: 対象外（配布物のみ）"]
+          extra = os.environ.get("EXTRA_NOTES", "").strip()
+          if extra:
+              lines += extra.splitlines()
+          lines += ["", "## 変更内容", "", m.group(1).strip(), ""]
+          open("release-notes.md", "w", encoding="utf-8").write("\n".join(lines))
+          PY
+      # 🔐 成果物のSHA256SUMSを作る
+      - name: SHA256SUMSの生成
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib
+          assets = pathlib.Path("release-assets")
+          lines = []
+          for p in sorted(assets.iterdir()):
+              if p.name == "SHA256SUMS":
+                  continue
+              lines.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}")
+          (assets / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
+          PY
+
+      # 🚀 Releaseを作成する（タグにハイフンがあればプレリリース。既存Releaseへは添付差し替え）
+      - name: Releaseの作成
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            pre="$INPUT_PRERELEASE"
+          elif [[ "$TAG" == *-* ]]; then
+            pre="true"
+          else
+            pre="false"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --notes-file release-notes.md --prerelease="$pre"
+          elif [ "$pre" = "true" ]; then
+            gh release create "$TAG" release-assets/* --verify-tag --prerelease \
+              --title "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" release-assets/* --verify-tag \
+              --title "$TAG" --notes-file release-notes.md
+          fi
