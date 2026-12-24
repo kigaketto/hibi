@@ -1,0 +1,23 @@
+# 📌 CIワークフロー（ロジックテストのみ。APKビルドはローカルのbuild.sh）
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: ロジックテスト
+        run: |
+          mkdir -p build/test-classes
+          javac -encoding UTF-8 -d build/test-classes \
+            src/jp/kigaketto/hibi/LifeLogic.java \
+            tests/TestMain.java
+          java -cp build/test-classes TestMain

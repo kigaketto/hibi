@@ -1,0 +1,6 @@
+# 📌 ビルド生成物と署名鍵は管理対象外
+/build/
+/dist/
+signing/*.keystore
+*.apk
+*.idsig
