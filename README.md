@@ -1,54 +1,78 @@
-# きがけっと ひび（Kigaketto Hibi）
+# Kigaketto Hibi
 
-気が利く道具を、ポケットに。
+[English](README.md) | [日本語](README.ja.md)
 
-生活の小さな困りごとを10の道具にまとめたAndroidアプリです。
-オフライン・広告なし・アカウントなし・外部依存なし（Javaのみ）で、
-データは端末内のローカル保存（SharedPreferences）だけに置き、通信は一切しません。
+Thoughtful tools, in your pocket.
 
-- パッケージ名: `jp.kigaketto.hibi`
-- バージョン: 0.1.0
-- 対応: Android 8.0（API 26）以上
+An Android app that gathers ten tools for small everyday hassles.
+Offline, no ads, no account, and no external dependencies (Java only).
+Data stays in on-device local storage (SharedPreferences) and the app
+makes no network requests at all.
 
-## 機能
+- Package name: `jp.kigaketto.hibi`
+- Version: 0.1.0
+- Requires: Android 8.0 (API 26) or later
 
-1画面のメニューから各道具へ遷移します。
+## Features
 
-1. **薬の残量計算** — 残量・1日の服用量・次回受診日から、まるごと服用できる日数、不足し始める日、受診日までの不足量を計算します。
-2. **賞味期限リスト** — 品名と期限日を手入力で登録し、期限の近い順に残日数を表示します。カメラで日付を読み取るOCRには未対応です。
-3. **レシート品目割り勘** — 品目ごとに金額と負担者を割り当てて精算します。端数は負担者の先頭から1円ずつ配り、合計はレシート合計と一致します。
-4. **洗濯表示早見** — アイコンの種別を選ぶと、洗い方を日本語で表示します（JIS表示基準）。
-5. **駐車メモ** — 場所メモ・階・柱番号と制限時間タイマーを記録し、残り時間を表示します。
-6. **宅配受取メモ** — 受取期限・ボックス番号・暗証番号を期限付きで端末内だけに保存します。
-7. **衝動買い冷却** — 欲しい物と理由を登録し、72時間経過後に再確認表示になります。
-8. **スマホ開きすぎブレーキ** — 開きたいアプリ名と理由を入れて10秒待つタイマーです。他のアプリの起動を拦截することはできません。
-9. **イヤホン左右チェック** — 左・右・両耳のテスト音（440/660/880Hz）を再生します。
-10. **忘れ物出発チェック** — 持ち物リストをチェックし、未確認があると警告します。
+Each tool is reached from a single menu screen.
 
-## ビルド方法
+1. **Medicine supply calculator** — From the remaining amount, daily
+   dose, and next appointment date, computes how many full days the
+   supply lasts, the day it starts running short, and how much is
+   missing by the appointment.
+2. **Expiry date list** — Register item names and expiry dates by hand
+   and see remaining days in soonest-first order. Camera OCR date
+   reading is not supported.
+3. **Receipt item splitting** — Assign amounts and people per item and
+   settle up. Remainder yen are handed out one by one from the first
+   person, so the total matches the receipt.
+4. **Laundry symbol guide** — Pick a symbol type and see the washing
+   instructions in Japanese (JIS labeling standard).
+5. **Parking memo** — Record a location note, floor, and pillar number
+   plus a time-limit timer, and see the remaining time.
+6. **Parcel pickup memo** — Store a pickup deadline, box number, and
+   PIN on the device only, with the deadline attached.
+7. **Impulse-buy cooldown** — Register something you want and why; after
+   72 hours it comes back for a second look.
+8. **Phone-opening brake** — Enter the app you want to open and why, then
+   wait 10 seconds. It cannot block other apps from launching.
+9. **Earphone left/right check** — Plays test tones for the left, right,
+   and both ears (440/660/880 Hz).
+10. **Forgotten-item departure check** — Check off a packing list; a
+    warning appears while anything is still unchecked.
 
-Gradleは使いません。Android SDK（build-tools 34系、platform android-34）と
-JDK 17があれば、`build.sh` だけでテスト実行からAPK生成・署名検証まで行います。
+## Building
+
+Gradle is not used. With the Android SDK (build-tools 34 series,
+platform android-34) and JDK 17, `build.sh` alone runs the tests,
+builds the APK, and verifies the signature.
 
 ```bash
 ./build.sh
-# 成果物: dist/kigaketto-hibi.apk
+# Output: dist/kigaketto-hibi.apk
 ```
 
-- SDKの場所は環境変数 `ANDROID_SDK` または `ANDROID_HOME` で指定できます
-  （未指定時は `~/workspace/android-sdk` を見ます）。
-- 署名はデバッグ署名です。鍵が無い場合は `signing/debug.keystore` を自動生成します。
-- アイコンPNGは同梱済みです。再生成する場合は Pillow を入れて
-  `python3 tools/make_icon.py` を実行してください。
+- The SDK location can be set with the `ANDROID_SDK` or `ANDROID_HOME`
+  environment variable (when unset, `~/workspace/android-sdk` is used).
+- Signing uses a debug signature. If no key exists,
+  `signing/debug.keystore` is generated automatically.
+- Icon PNGs are bundled. To regenerate them, install Pillow and run
+  `python3 tools/make_icon.py`.
 
-## 制限
+## Limitations
 
-- 賞味期限リストは手入力のみで、カメラOCRには未対応です。
-- スマホ開きすぎブレーキは他のアプリの起動を拦截できません。開く前に自分で寄るための道具です。
-- 駐車メモ・衝動買い冷却・忘れ物チェックは通知を出しません。画面を開いたときに確認する形です。
-- 宅配受取メモの暗証番号は暗号化せず、端末内のアプリ専用領域に保存します。受け取ったらすぐ消してください。
-- 薬の計算は目安です。服用方法の変更や受診の判断は医師・薬剤師に相談してください。
+- The expiry date list is manual entry only; camera OCR is not
+  supported.
+- The phone-opening brake cannot block other apps from launching. It is
+  a tool to stop by before opening them.
+- The parking memo, impulse-buy cooldown, and departure check send no
+  notifications. You check them when you open the screen.
+- Parcel pickup PINs are stored unencrypted in the app's private
+  on-device area. Delete them as soon as you have picked the parcel up.
+- Medicine calculations are a guide only. Consult a doctor or pharmacist
+  about changing how you take medicine or about appointments.
 
-## ライセンス
+## License
 
-MIT License（LICENSE を参照）
+MIT License (see `LICENSE`).
