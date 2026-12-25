@@ -113,9 +113,11 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASS: ${{ secrets.RELEASE_KEY_PASS }}
         run: |
-          set -o pipefail
+          # 💡 yesはSIGPIPEで終わるため、導入結果の実在で成否を判定する
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-34" "build-tools;34.0.0" >/dev/null
+            "platforms;android-34" "build-tools;34.0.0" >/dev/null || true
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt2"
           ./build.sh
 
       # 📦 APKを成果物名の形式に揃える
