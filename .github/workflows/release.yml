@@ -94,7 +94,7 @@ jobs:
               sys.exit(f"CHANGELOG.md に v{base} の節がありません")
           print(f"版の追随確認: v{base}")
           PY
-      # 🔐 正式署名鍵シークレットがあれば復号する（無ければデバッグ署名でビルド）
+      # 🔐 正式署名鍵シークレットを復号する（未登録なら配布せず失敗させる）
       - name: 署名鍵の用意
         shell: bash
         env:
@@ -103,6 +103,9 @@ jobs:
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::error::RELEASE_KEYSTORE_BASE64 シークレットが未登録です。正式署名なしでは配布しません"
+            exit 1
           fi
 
       # 🏗️ Android SDKの道具をそろえてAPKをビルドする（テストと署名検証はbuild.sh内）
@@ -132,7 +135,7 @@ jobs:
         shell: bash
         env:
           EXTRA_NOTES: |
-            署名: 正式署名鍵が未設定の間はデバッグ署名です。署名が前版と異なる場合は上書き更新できないため、アンインストール後に導入してください。
+            署名: 正式な配布署名鍵で署名しています。デバッグ署名の旧版からは上書き更新できないため、一度アンインストールしてから導入してください（データは引き継がれません）。
             検証: 添付のSHA256SUMSでファイルのハッシュを確認できます。
         run: |
           python3 - <<'PY'

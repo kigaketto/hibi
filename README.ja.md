@@ -35,7 +35,8 @@ Gradleは使いません。Android SDK（build-tools 34系、platform android-34
 ```
 
 - SDKの場所は環境変数 `ANDROID_SDK` または `ANDROID_HOME` で指定できます（未指定時は `~/workspace/android-sdk` を見ます）。
-- 署名はデバッグ署名です。鍵が無い場合は `signing/debug.keystore` を自動生成します。
+- 配布物は正式な配布署名鍵で署名します（証明書SHA-256: `D3:58:05:AB:A5:21:67:C4:65:DC:D3:53:06:A0:46:BB:6C:AC:8C:4E:7B:9E:9E:2D:C0:F2:5B:99:F5:8F:C5:11`）。ローカルビルドはデバッグ署名で、鍵が無い場合は `signing/debug.keystore` を自動生成します。正式鍵版はデバッグ署名の旧版から上書き更新できないため、一度アンインストールが必要です。
+- 端末内データ（薬・期限・メモ等）は自動バックアップ対象外です（`allowBackup=false`）。機種変更時はデータが引き継がれません。
 - アイコンPNGは同梱済みです。再生成する場合は Pillow を入れて `python3 tools/make_icon.py` を実行してください。
 
 ## 制限

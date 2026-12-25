@@ -55,8 +55,12 @@ builds the APK, and verifies the signature.
 
 - The SDK location can be set with the `ANDROID_SDK` or `ANDROID_HOME`
   environment variable (when unset, `~/workspace/android-sdk` is used).
-- Signing uses a debug signature. If no key exists,
-  `signing/debug.keystore` is generated automatically.
+- Releases are signed with the official release key (certificate SHA-256:
+  `D3:58:05:AB:A5:21:67:C4:65:DC:D3:53:06:A0:46:BB:6C:AC:8C:4E:7B:9E:9E:2D:C0:F2:5B:99:F5:8F:C5:11`). Local builds use a debug signature; if no key exists,
+  `signing/debug.keystore` is generated automatically. Release-key builds
+  cannot update over debug-signed ones; uninstall first.
+- On-device data (medicine, expiry, notes, etc.) is excluded from automatic
+  backup (`allowBackup=false`) and does not carry over to a new device.
 - Icon PNGs are bundled. To regenerate them, install Pillow and run
   `python3 tools/make_icon.py`.
 

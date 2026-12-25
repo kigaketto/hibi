@@ -24,7 +24,7 @@ fi
 if [ -z "${ANDROID_JAR:-}" ] || [ ! -f "$ANDROID_JAR" ]; then
   echo "android.jarが見つかりません（platforms;android-34を確認してください）" >&2; exit 1
 fi
-# 🔐 署名鍵: 既定はデバッグ署名。正式鍵は環境変数で指定する（値はファイルに書かない）
+# 🔐 署名鍵: ローカル既定はデバッグ署名。配布は正式鍵を環境変数で指定する（値はファイルに書かない）
 # 💡 RELEASE_KEYSTORE / RELEASE_KEYSTORE_PASS / RELEASE_KEY_ALIAS / RELEASE_KEY_PASS
 KEYSTORE="${RELEASE_KEYSTORE:-signing/debug.keystore}"
 KEYSTORE_PASS="${RELEASE_KEYSTORE_PASS:-android}"
